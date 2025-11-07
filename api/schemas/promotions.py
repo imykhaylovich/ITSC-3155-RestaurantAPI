@@ -11,7 +11,7 @@ class PromotionBase(BaseModel):
     discount_type: constr(max_length=20)
     discount_value: condecimal(max_digits=5, decimal_places=2, ge=Decimal('0.00'))
 
-    class Config:
+    class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
         from_attributes = True
 

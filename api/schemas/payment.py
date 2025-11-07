@@ -11,7 +11,7 @@ class PaymentBase(BaseModel):
     amount: condecimal(max_digits=10, decimal_places=2)
     transaction_status: Optional[constr(max_length=32)] = None
 
-    class Config:
+    class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
 
 
@@ -27,5 +27,5 @@ class Payment(PaymentBase):
     created_at: datetime
     transaction_status: str
 
-    class Config:
+    class ConfigDict:
         from_attributes = True

@@ -8,7 +8,7 @@ class OrderDetailBase(BaseModel):
     menu_item_id: int
     quantity: conint(ge=1) # Must be greater than or equal to 1.
 
-    class Config:
+    class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
 
 
@@ -17,12 +17,17 @@ class OrderDetailCreate(OrderDetailBase):
     pass
 
 
+# Used for PUT requests
+class OrderDetailUpdate(BaseModel):
+    quantity: Optional[conint(ge=1)] = None
+
+
 # Used for GET requests.
 class OrderDetail(OrderDetailBase):
     order_item_id: int
     order_id: int
     unit_price: condecimal(max_digits=10, decimal_places=2)
-    total_price: condecimal(max_digits=10, decimal_places=2)
+    line_total: condecimal(max_digits=10, decimal_places=2)
 
-    class Config:
+    class ConfigDict:
         from_attributes = True

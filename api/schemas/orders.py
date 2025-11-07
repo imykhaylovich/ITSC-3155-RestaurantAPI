@@ -2,6 +2,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Optional, List
 from pydantic import BaseModel, constr, condecimal
+from .order_details import OrderDetail, OrderDetailCreate
+from .payment import Payment
+from .promotions import PromotionBase
+from .customer import Customer
 
 
 # Defines the common non-calculated, non-id fields
@@ -12,13 +16,13 @@ class OrderBase(BaseModel):
     promotion_code: Optional[constr(max_length=30)] = None
     status: Optional[constr(max_length=32)] = None
 
-    class Config:
+    class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
 
 
 # Used for POST /orders
 class OrderCreate(OrderBase):
-    items: List["OrderDetailCreate"]
+    items: List[OrderDetailCreate]
     pass
 
 
@@ -37,10 +41,10 @@ class Order(OrderBase):
     tax: condecimal(max_digits=10, decimal_places=2,ge=Decimal('0.00'))
     total_price: condecimal(max_digits=10, decimal_places=2,ge=Decimal('0.00'))
 
-    customer: "CustomerSimple"
-    order_details: List["OrderDetail"]
-    payment: Optional["Payment"] = None
-    promotion: Optional["Promotion"] = None
+    customer: Customer
+    order_details: List[OrderDetail]
+    payment: Optional[Payment] = None
+    promotion: Optional[PromotionBase] = None
 
     class ConfigDict:
         from_attributes = True

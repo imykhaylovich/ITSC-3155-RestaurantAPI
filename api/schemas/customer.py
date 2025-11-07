@@ -11,7 +11,7 @@ class CustomerBase(BaseModel):
     phone: Optional[str] = None
     address: Optional[str] = None
 
-    class Config:
+    class ConfigDict:
         pass
 
 
@@ -24,5 +24,5 @@ class CustomerCreate(CustomerBase):
 class Customer(CustomerBase):
     customer_id: int #PK in the customer table
 
-    class Config:
+    class ConfigDict:
         from_attributes = True

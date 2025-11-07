@@ -12,7 +12,7 @@ class MenuItemBase(BaseModel):
     # Optional fields
     calories: Optional[str] = None
 
-    class Config:
+    class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
 
 
@@ -33,5 +33,5 @@ class MenuItemUpdate(MenuItemBase):
 class MenuItem(MenuItemBase):
     menu_id: int #PK in the menu table
 
-    class Config:
+    class ConfigDict:
         from_attributes = True

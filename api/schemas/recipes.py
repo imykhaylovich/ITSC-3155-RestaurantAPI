@@ -9,7 +9,7 @@ class RecipeBase(BaseModel):
     amount: condecimal(max_digits=10, decimal_places=2)
     unit: constr(max_length=20)
 
-    class Config:
+    class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
         from_attributes = True
 

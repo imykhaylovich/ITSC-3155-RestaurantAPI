@@ -7,7 +7,7 @@ class ResourceBase(BaseModel):
     name: constr(max_length=100)
     default_unit: constr(max_length=20)
 
-    class Config:
+    class ConfigDict:
         from_attributes = True
 
 # Used for POST requests.
