@@ -7,7 +7,7 @@ from decimal import Decimal
 # Defines the common fields.
 class PaymentBase(BaseModel):
     order_id: int
-    card_last4: constr(regex=r'^\d{4}$')
+    card_last4: constr(pattern=r'^\d{4}$')
     amount: condecimal(max_digits=10, decimal_places=2)
     transaction_status: Optional[constr(max_length=32)] = None
 

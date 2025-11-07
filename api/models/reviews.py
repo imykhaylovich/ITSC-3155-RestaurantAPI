@@ -26,7 +26,7 @@ class Review(Base):
     # Columns
     rating = Column(DECIMAL(3, 1), nullable=False)       # e.g. 4.5
     text = Column(String(1000), nullable=True)
-    created_at = Column(Date, server_default=func.current_date(), nullable=False)
+    created_at = Column(Date, server_default=func.now(), nullable=False)
 
     # Relationships
     customer = relationship("Customer", back_populates="reviews")

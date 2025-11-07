@@ -18,7 +18,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-model_loader.index()
+model_loader.init_models()
 indexRoute.load_routes(app)
 
 

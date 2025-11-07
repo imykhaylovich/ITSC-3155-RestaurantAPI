@@ -160,3 +160,6 @@ cython_debug/
 .idea/
 
 .pytest_cache
+
+# DB config
+api/dependencies/config.py
