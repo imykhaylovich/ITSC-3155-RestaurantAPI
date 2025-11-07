@@ -6,7 +6,6 @@ from ..dependencies.database import Base  # keep same import style you use elsew
 class Customer(Base):
     __tablename__ = "customers"
 
-    # ERD uses customer_id (PK)
     customer_id = Column(Integer, primary_key=True, index=True)
 
     name    = Column(String(100), nullable=False)
