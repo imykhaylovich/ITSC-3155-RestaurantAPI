@@ -1,13 +1,5 @@
-# api/models/orders.py
-from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    DateTime,
-    ForeignKey,
-    Numeric,
-    func
-)
+
+from sqlalchemy import (Column,Integer,String,DateTime,ForeignKey,Numeric,func)
 from sqlalchemy.orm import relationship
 from ..dependencies.database import Base
 
