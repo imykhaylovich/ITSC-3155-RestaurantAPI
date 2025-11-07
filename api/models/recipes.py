@@ -1,3 +1,8 @@
+from sqlalchemy import Column, Integer, ForeignKey, Numeric, String
+from sqlalchemy.orm import relationship
+from api.dependencies.database import Base
+
+
 class Recipe(Base):
     __tablename__ = "recipe"
 

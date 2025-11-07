@@ -14,4 +14,4 @@ class Resource(Base):
     default_unit = Column(String(20), nullable=False)
 
     # Relationships
-    recipe_items = relationship("Recipe"back_populates="resource", cascade="all, delete-orphan")
+    recipe_items = relationship("Recipe", back_populates="resource", cascade="all, delete-orphan")

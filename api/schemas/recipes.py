@@ -1,27 +1,19 @@
-from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel
-from .resources import Resource
-from .sandwiches import Sandwich
+from pydantic import BaseModel, condecimal, constr
+from decimal import Decimal
 
 
+# Defines the common fields.
 class RecipeBase(BaseModel):
-    amount: int
-
-
-class RecipeCreate(RecipeBase):
-    sandwich_id: int
+    menu_id: int
     resource_id: int
+    amount: condecimal(max_digits=10, decimal_places=2)
+    unit: constr(max_length=20)
 
-class RecipeUpdate(BaseModel):
-    sandwich_id: Optional[int] = None
-    resource_id: Optional[int] = None
-    amount: Optional[int] = None
-
-class Recipe(RecipeBase):
-    id: int
-    sandwich: Sandwich = None
-    resource: Resource = None
-
-    class ConfigDict:
+    class Config:
+        json_encoders = {Decimal: lambda v: str(v)}
         from_attributes = True
+
+
+# Used for POST requests.
+class RecipeCreate(RecipeBase):
+    pass

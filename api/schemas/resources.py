@@ -1,24 +1,27 @@
-from datetime import datetime
+from pydantic import BaseModel, constr
 from typing import Optional
-from pydantic import BaseModel
 
 
+# Defines the common fields.
 class ResourceBase(BaseModel):
-    item: str
-    amount: int
+    name: constr(max_length=100)
+    default_unit: constr(max_length=20)
 
+    class Config:
+        from_attributes = True
 
+# Used for POST requests.
 class ResourceCreate(ResourceBase):
     pass
 
 
+# Used for PUT requests.
 class ResourceUpdate(BaseModel):
-    item: Optional[str] = None
-    amount: Optional[int] = None
+    name: Optional[constr(max_length=100)] = None
+    default_unit: Optional[constr(max_length=20)] = None
 
 
+# Used for GET requests.
 class Resource(ResourceBase):
-    id: int
-
-    class ConfigDict:
-        from_attributes = True
+    resource_id: int
+    pass
