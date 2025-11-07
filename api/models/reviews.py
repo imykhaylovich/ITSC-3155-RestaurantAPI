@@ -15,7 +15,10 @@ class Review(Base):
     # Columns
     rating = Column(DECIMAL(3, 1), nullable=False)  # e.g. 4.5
     text = Column(String(1000))
-    created_at = Column(Date, server_default=func.current_date())  # ✅ auto-generates today's date
-
+    created_at = Column(Date, server_default=func.current_date())
     # Relationships
     customer = relationship("Customer", back_populates="reviews")
+    reviews = relationship("Review", back_populates="menu", cascade="all, delete-orphan")
+    __table_args__ = (
+        UniqueConstraint("customer_id", "menu_id", name="uq_review_customer_menu"),
+    )
