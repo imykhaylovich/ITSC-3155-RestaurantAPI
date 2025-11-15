@@ -5,7 +5,7 @@ from pydantic import BaseModel, constr, condecimal
 from .order_details import OrderDetail, OrderDetailCreate
 from .payment import Payment
 from .promotions import PromotionBase
-from .customer import Customer
+from .customer import Customer, CustomerCreate
 
 
 # Defines the common non-calculated, non-id fields
@@ -21,9 +21,15 @@ class OrderBase(BaseModel):
 
 
 # Used for POST /orders
-class OrderCreate(OrderBase):
+class OrderCreate(BaseModel):
+    customer_details: CustomerCreate
     items: List[OrderDetailCreate]
-    pass
+
+    promotion_code: Optional[constr(max_length=30)] = None
+    status: Optional[constr(max_length=32)] = "pending"  # Default to pending
+
+    class ConfigDict:
+        json_encoders = {Decimal: lambda v: str(v)}
 
 
 # Used for updating existing orders
