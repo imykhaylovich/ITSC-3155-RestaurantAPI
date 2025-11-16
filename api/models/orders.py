@@ -23,6 +23,7 @@ class Order(Base):
     subtotal        = Column(Numeric(10, 2), nullable=False, server_default="0.00")
     tax             = Column(Numeric(10, 2), nullable=False, server_default="0.00")
     total_price     = Column(Numeric(10, 2), nullable=False, server_default="0.00")
+    order_type      = Column(String(20), nullable=False, server_default="takeout")
 
     # Relationships
     customer   = relationship("Customer", back_populates="orders")

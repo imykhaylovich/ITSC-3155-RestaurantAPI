@@ -24,6 +24,7 @@ class OrderBase(BaseModel):
 class OrderCreate(BaseModel):
     customer_details: CustomerCreate
     items: List[OrderDetailCreate]
+    order_type: constr(max_length=20)  # e.g., "takeout" or "delivery"
 
     promotion_code: Optional[constr(max_length=30)] = None
     status: Optional[constr(max_length=32)] = "pending"  # Default to pending
