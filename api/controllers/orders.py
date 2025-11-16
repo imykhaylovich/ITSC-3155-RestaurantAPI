@@ -1,24 +1,122 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response, Depends
-from ..models import orders as model
 from sqlalchemy.exc import SQLAlchemyError
+from decimal import Decimal
+
+from ..models import orders as model
+from ..models import customer as customer_model
+from ..models import order_details as order_detail_model
+from ..models import menu as menu_model
+from ..models import resources as resource_model
+from ..schemas.orders import OrderCreate
 
 
-def create(db: Session, request):
-    new_item = model.Order(
-        customer_name=request.customer_name,
-        description=request.description
-    )
-
+def create(db: Session, request: OrderCreate):
+    """
+    Creates a new order for a guest customer.
+    This function will:
+    1. Find or Create the Customer.
+    2. Get Menu item prices, calculate totals, and deduct from inventory.
+    3. Create the Order and associated OrderDetails.
+    """
     try:
-        db.add(new_item)
-        db.commit()
-        db.refresh(new_item)
-    except SQLAlchemyError as e:
-        error = str(e.__dict__['orig'])
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+        # Store the Customer object if their email exists in the DB.
+        existing_customer = db.query(customer_model.Customer).filter(
+            customer_model.Customer.email == request.customer_details.email
+        ).first()
 
-    return new_item
+        if existing_customer:
+            customer_id_for_order = existing_customer.customer_id
+
+            # Update info if they passed different values.
+            existing_customer.name = request.customer_details.name
+            existing_customer.phone = request.customer_details.phone
+            existing_customer.address = request.customer_details.address
+            db.add(existing_customer)
+        else:
+            # Customer does not exist. Create a new one.
+            new_customer = customer_model.Customer(
+                **request.customer_details.model_dump()
+            )
+            db.add(new_customer)
+            db.flush()
+            customer_id_for_order = new_customer.customer_id
+
+        # 2. Process items, calculate totals, and deduct inventory
+        subtotal = Decimal('0.00')
+        order_details_list = []
+
+        for item in request.items:
+            # Get the menu item from DB to find its price and recipe
+            menu_item = db.query(menu_model.Menu).filter(
+                menu_model.Menu.menu_id == item.menu_item_id
+            ).first()
+
+            if not menu_item:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Menu item with id {item.menu_item_id} not found."
+                )
+
+            # Orders are accepted, and inventory is consumed, regardless of stock level.
+            for recipe_item in menu_item.recipes:
+                needed_quantity = recipe_item.amount * item.quantity
+
+                # Deduct inventory
+                recipe_item.resource.stock_quantity -= needed_quantity
+                db.add(recipe_item.resource)
+
+            # Calculate line total and add to subtotal
+            unit_price = Decimal(menu_item.price)
+            line_total = unit_price * item.quantity
+            subtotal += line_total
+
+            # Create the OrderDetail DB model
+            new_detail = order_detail_model.OrderDetail(
+                menu_item_id=item.menu_item_id,
+                quantity=item.quantity,
+                unit_price=unit_price,
+                line_total=line_total
+            )
+            order_details_list.append(new_detail)
+
+        # Calculate final totals
+        # TODO: Implement promo code logic
+        tax = subtotal * Decimal('0.07')
+        total_price = subtotal + tax
+
+        # 3. Create the Order
+        new_order = model.Order(
+            customer_id=customer_id_for_order,
+            promotion_code=request.promotion_code,
+            status=request.status,
+            order_type=request.order_type,
+            subtotal=subtotal,
+            tax=tax,
+            total_price=total_price
+        )
+
+        # Link the details to the order
+        new_order.order_details = order_details_list
+
+        db.add(new_order)
+
+        # Commit the transaction (customer, inventory, order, and details)
+        db.commit()
+        db.refresh(new_order)
+
+        return new_order
+
+    except HTTPException as e:
+        db.rollback()
+        raise e
+    except SQLAlchemyError as e:
+        db.rollback()
+        error = str(e.__dict__.get('orig', e))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error
+        )
 
 
 def read_all(db: Session):
