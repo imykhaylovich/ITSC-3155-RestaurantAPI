@@ -10,3 +10,6 @@ api_router = APIRouter(
 api_router.include_router(orders_router)
 api_router.include_router(order_details_router)
 api_router.include_router(menu_router)
+
+def load_routes(app: FastAPI):
+    app.include_router(api_router)
