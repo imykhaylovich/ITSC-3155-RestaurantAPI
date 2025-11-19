@@ -1,6 +1,15 @@
-from . import orders, order_details
+from fastapi import APIRouter
+from .orders import router as orders_router
+from .order_details import router as order_details_router
+from .menu import router as menu_router
 
+api_router = APIRouter(
+    prefix="/api/v1"
+)
 
-def load_routes(app):
-    app.include_router(orders.router)
-    app.include_router(order_details.router)
+api_router.include_router(orders_router)
+api_router.include_router(order_details_router)
+api_router.include_router(menu_router)
+
+def load_routes(app: FastAPI):
+    app.include_router(api_router)
