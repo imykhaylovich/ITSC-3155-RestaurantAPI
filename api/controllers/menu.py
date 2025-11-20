@@ -56,7 +56,7 @@ def update(db: Session, item_id: int, request: schema.MenuItemUpdate):
         item = item_query.first()
 
         if not item:
-            raise HTTPException(status_code=status.HTTP_44_NOT_FOUND, detail="Menu item not found!")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu item not found!")
 
         # Use exclude_unset=True to only update fields that are actually provided
         update_data = request.model_dump(exclude_unset=True)
