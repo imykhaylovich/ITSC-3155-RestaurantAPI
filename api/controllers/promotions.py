@@ -10,7 +10,6 @@ from ..schemas.promotion import PromotionCreate  # or wherever your schema lives
 def create(db: Session, request: PromotionCreate):
     """
     Create or update a promotion.
-
     If a promotion with the same promotion_code exists, update its fields.
     Otherwise, create a new promotion.
     """
