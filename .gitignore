@@ -163,3 +163,5 @@ cython_debug/
 
 # DB config
 api/dependencies/config.py
+
+.DS_Store

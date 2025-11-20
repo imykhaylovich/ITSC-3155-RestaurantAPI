@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, FastAPI
 from .orders import router as orders_router
 from .order_details import router as order_details_router
 from .menu import router as menu_router
