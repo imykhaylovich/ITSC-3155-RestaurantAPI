@@ -13,4 +13,4 @@ class Recipe(Base):
     unit   = Column(String(20), nullable=False)
 
     menu     = relationship("Menu", back_populates="recipes")
-    resource = relationship("Resource", back_populates="recipes")
+    resource = relationship("Resource", back_populates="recipe_items")
