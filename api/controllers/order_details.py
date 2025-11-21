@@ -63,10 +63,18 @@ def read_one(db: Session, item_id):
 def update(db: Session, item_id, request):
     try:
         item_query = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == item_id)
+        existing_item = item_query.first()
         if not item_query.first():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order Detail not found!")
 
         update_data = request.model_dump(exclude_unset=True)
+
+        # Recalculate the line_total
+        if 'quantity' in update_data:
+            new_quantity = update_data['quantity']
+            new_total = existing_item.unit_price * new_quantity
+            update_data['line_total'] = new_total
+
         item_query.update(update_data, synchronize_session=False)
         db.commit()
         return item_query.first()
