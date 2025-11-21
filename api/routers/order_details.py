@@ -11,7 +11,7 @@ router = APIRouter(
 
 
 @router.post("/", response_model=schema.OrderDetail)
-def create(request: schema.OrderDetailCreate, db: Session = Depends(get_db)):
+def create(request: schema.OrderDetailCreateStandalone, db: Session = Depends(get_db)):
     return controller.create(db=db, request=request)
 
 

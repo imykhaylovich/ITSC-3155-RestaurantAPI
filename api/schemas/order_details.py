@@ -17,6 +17,11 @@ class OrderDetailCreate(OrderDetailBase):
     pass
 
 
+# Used for POST /orderdetails
+class OrderDetailCreateStandalone(OrderDetailBase):
+    order_id: int
+
+
 # Used for PUT requests
 class OrderDetailUpdate(BaseModel):
     quantity: Optional[conint(ge=1)] = None
