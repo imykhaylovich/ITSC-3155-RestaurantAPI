@@ -49,9 +49,9 @@ def read_all(db: Session):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
 
-def read_one(db: Session, order_id):
+def read_one(db: Session, item_id):
     try:
-        item = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == order_id).first()
+        item = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == item_id).first()
         if not item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order Detail not found!")
         return item
@@ -60,13 +60,21 @@ def read_one(db: Session, order_id):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
 
-def update(db: Session, order_id, request):
+def update(db: Session, item_id, request):
     try:
-        item_query = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == order_id)
+        item_query = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == item_id)
+        existing_item = item_query.first()
         if not item_query.first():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order Detail not found!")
 
         update_data = request.model_dump(exclude_unset=True)
+
+        # Recalculate the line_total
+        if 'quantity' in update_data:
+            new_quantity = update_data['quantity']
+            new_total = existing_item.unit_price * new_quantity
+            update_data['line_total'] = new_total
+
         item_query.update(update_data, synchronize_session=False)
         db.commit()
         return item_query.first()
@@ -76,9 +84,9 @@ def update(db: Session, order_id, request):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
 
-def delete(db: Session, order_id):
+def delete(db: Session, item_id):
     try:
-        item_query = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == order_id)
+        item_query = db.query(model.OrderDetail).filter(model.OrderDetail.order_item_id == item_id)
         if not item_query.first():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order Detail not found!")
 
