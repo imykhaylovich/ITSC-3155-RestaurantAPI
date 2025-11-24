@@ -7,8 +7,7 @@ from ..models import orders as model
 from ..models import customer as customer_model
 from ..models import order_details as order_detail_model
 from ..models import menu as menu_model
-from ..models import resources as resource_model
-from ..schemas.orders import OrderCreate
+from ..schemas.orders import OrderCreate, OrderUpdate
 
 
 def create(db: Session, request: OrderCreate):
@@ -58,16 +57,17 @@ def create(db: Session, request: OrderCreate):
                     detail=f"Menu item with id {item.menu_item_id} not found."
                 )
 
-            # Orders are accepted, and inventory is consumed, regardless of stock level.
+            # Deduct inventory
             for recipe_item in menu_item.recipes:
                 needed_quantity = recipe_item.amount * item.quantity
 
                 # Deduct inventory
-                recipe_item.resource.stock_quantity -= needed_quantity
-                db.add(recipe_item.resource)
+                if recipe_item.resource:
+                    recipe_item.resource.stock_quantity -= needed_quantity
+                    db.add(recipe_item.resource)
 
             # Calculate line total and add to subtotal
-            unit_price = Decimal(menu_item.price)
+            unit_price = menu_item.price
             line_total = unit_price * item.quantity
             subtotal += line_total
 
@@ -122,45 +122,57 @@ def create(db: Session, request: OrderCreate):
 def read_all(db: Session):
     try:
         result = db.query(model.Order).all()
+        return result
     except SQLAlchemyError as e:
-        error = str(e.__dict__['orig'])
+        error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-    return result
 
 
-def read_one(db: Session, item_id):
+def read_one(db: Session, order_id: int):
     try:
-        item = db.query(model.Order).filter(model.Order.order_id == item_id).first()
+        item = db.query(model.Order).filter(model.Order.order_id == order_id).first()
         if not item:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Id not found!")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found!")
+        return item
     except SQLAlchemyError as e:
-        error = str(e.__dict__['orig'])
+        error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-    return item
 
 
-def update(db: Session, item_id, request):
+def update(db: Session, order_id: int, request: OrderUpdate):
     try:
-        item = db.query(model.Order).filter(model.Order.order_id == item_id)
-        if not item.first():
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Id not found!")
-        update_data = request.dict(exclude_unset=True)
-        item.update(update_data, synchronize_session=False)
+        item_query = db.query(model.Order).filter(model.Order.order_id == order_id)
+        existing_item = item_query.first()
+
+        if not existing_item:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found!")
+
+        update_data = request.model_dump(exclude_unset=True)
+
+        item_query.update(update_data, synchronize_session=False)
         db.commit()
+        db.refresh(existing_item)
+        return existing_item
+
     except SQLAlchemyError as e:
-        error = str(e.__dict__['orig'])
+        db.rollback()
+        error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-    return item.first()
 
 
-def delete(db: Session, item_id):
+def delete(db: Session, order_id: int):
     try:
-        item = db.query(model.Order).filter(model.Order.order_id == item_id)
-        if not item.first():
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Id not found!")
-        item.delete(synchronize_session=False)
+        item_query = db.query(model.Order).filter(model.Order.order_id == order_id)
+        existing_item = item_query.first()
+
+        if not existing_item:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found!")
+
+        item_query.delete(synchronize_session=False)
         db.commit()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
     except SQLAlchemyError as e:
-        error = str(e.__dict__['orig'])
+        db.rollback()
+        error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
