@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional, List
-from pydantic import BaseModel, constr, condecimal
+from pydantic import BaseModel, constr, condecimal, Field
 from .order_details import OrderDetail, OrderDetailCreate
 from .payment import Payment
 from .promotions import PromotionBase
@@ -24,7 +24,7 @@ class OrderBase(BaseModel):
 class OrderCreate(BaseModel):
     customer_details: CustomerCreate
     items: List[OrderDetailCreate]
-    order_type: constr(max_length=20)  # e.g., "takeout" or "delivery"
+    order_type: str = Field(examples=["delivery"])
 
     promotion_code: Optional[constr(max_length=30)] = None
     status: Optional[constr(max_length=32)] = "pending"  # Default to pending
@@ -38,6 +38,15 @@ class OrderUpdate(BaseModel):
     status: Optional[constr(max_length=32)] = None
     tracking_number: Optional[constr(max_length=64)] = None
 
+
+class OrderSummary(OrderBase):
+    order_id: int
+    tracking_number: Optional[constr(max_length=64)] = None
+    order_date: datetime
+    total_price: condecimal(max_digits=10, decimal_places=2)
+
+    class ConfigDict:
+        from_attributes = True
 
 # Used for GET requests
 class Order(OrderBase):
