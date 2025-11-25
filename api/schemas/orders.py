@@ -64,3 +64,9 @@ class Order(OrderBase):
 
     class ConfigDict:
         from_attributes = True
+    
+    class OrderTrackingStatus(BaseModel):
+    tracking_number: str
+    status: str
+    message: str
+    eta_minutes: Optional[str] = None
