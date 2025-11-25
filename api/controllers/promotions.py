@@ -3,9 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException, status
 
-from ..models import promotion_model  # adjust import to match your project
-from ..schemas.promotion import PromotionCreate  # or wherever your schema lives
-
+from ..models import promotion_model
+from ..schemas.promotion import PromotionCreate
 
 def create(db: Session, request: PromotionCreate):
     """
