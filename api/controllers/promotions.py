@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException, status
 
-from ..models import promotion_model
+from ..models import promotion
 from ..schemas.promotion import PromotionCreate
 
 def create(db: Session, request: PromotionCreate):
