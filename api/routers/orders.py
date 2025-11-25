@@ -23,6 +23,10 @@ def read_all_orders(db: Session = Depends(get_db)):
 def read_one_order(order_id: int, db: Session = Depends(get_db)):
     return controller.read_one(db, order_id=order_id)
 
+@router.get("/track/{tracking_number}", response_model=schema.OrderTrackingStatus)
+def track_order(tracking_number: str, db: Session = Depends(get_db)):
+    return controller.read_by_tracking_number(db=db, tracking_number=tracking_number)
+
 @router.put("/{order_id}", response_model=schema.Order)
 def update_order(order_id: int, request: schema.OrderUpdate, db: Session = Depends(get_db)):
     return controller.update(db=db, request=request, order_id=order_id)
