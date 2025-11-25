@@ -82,8 +82,25 @@ def create(db: Session, request: OrderCreate):
 
         # Calculate final totals
         # TODO: Implement promo code logic
+        discount=Decimal("0.00")
+        if request.promotion_code:
+            promo=(
+            db.query(promotion_model.Promotion)
+            .filter(promotion_model.Promotion.promotion_code == request.promotion_code)
+            .first()
+            )
+            if not promo:
+                raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Promotion code not found."
+                )
+            if promo.discount_type=="percent":
+                discount=subtotal*(promo.discount_value/Decimal("100"))
+            else:
+                discount=promo.discount_value
+
         tax = subtotal * Decimal('0.07')
-        total_price = subtotal + tax
+        total_price = subtotal + tax-discount
 
         # 3. Create the Order
         new_order = model.Order(
