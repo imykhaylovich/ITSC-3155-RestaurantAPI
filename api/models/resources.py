@@ -12,7 +12,7 @@ class Resource(Base):
     # Columns
     name           = Column(String(100), nullable=False, unique=True)
     default_unit   = Column(String(20), nullable=False)
-    stock_quantity = Column(Numeric(10, 2), nullable=False, server_default="0.00")
+    resource_quantity = Column(Numeric(10, 2), nullable=False, server_default="0.00")
 
     # Relationships
     recipe_items = relationship("Recipe", back_populates="resource", cascade="all, delete-orphan")
