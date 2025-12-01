@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response, Depends
 from sqlalchemy.exc import SQLAlchemyError
 from decimal import Decimal
+from datetime import datetime, timezone
 
 from ..models import orders as model
 from ..models import customer as customer_model
@@ -82,8 +83,25 @@ def create(db: Session, request: OrderCreate):
 
         # Calculate final totals
         # TODO: Implement promo code logic
+        discount=Decimal("0.00")
+        if request.promotion_code:
+            promo=(
+            db.query(promotion_model.Promotion)
+            .filter(promotion_model.Promotion.promotion_code == request.promotion_code)
+            .first()
+            )
+            if not promo:
+                raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Promotion code not found."
+                )
+            if promo.discount_type=="percent":
+                discount=subtotal*(promo.discount_value/Decimal("100"))
+            else:
+                discount=promo.discount_value
+
         tax = subtotal * Decimal('0.07')
-        total_price = subtotal + tax
+        total_price = subtotal + tax-discount
 
         # 3. Create the Order
         new_order = model.Order(
@@ -94,6 +112,7 @@ def create(db: Session, request: OrderCreate):
             subtotal=subtotal,
             tax=tax,
             total_price=total_price
+            tracking_number=tracking_number,
         )
 
         # Link the details to the order
@@ -137,6 +156,48 @@ def read_one(db: Session, order_id: int):
     except SQLAlchemyError as e:
         error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+
+def read_by_tracking_number(db:Session,tracking_number:str):
+    try:
+        order=(
+            db.query(model.Order)
+            .filter(model.Order.tracking_number==tracking_number)
+            .first()
+        )
+        if not order:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Order with this tracking number not found."
+            )
+        if order.status=="cancelled":
+            return{
+                "tracking_number": order.tracking_number,
+                "status":"cancelled",
+                "message":"Your Order was cancelled.",
+                "eta_minutes":None,
+            }
+        now=datetime.now(timezone.utc)
+        time= (now - order.order_date).total_seconds() / 60.0
+        if time<5:
+            status_label="pending"
+            message="We got your order and will start preparing it soon."
+            eta_minutes="15-20 minutes"
+        elif time<12:
+            status_label="preparing"
+            message="Your order is being prepared."
+            eta_minutes="5-10 minutes"
+        else:
+            status_label="ready"
+            message="Your order is ready."
+            eta_minutes="0"
+        return {
+            "tracking_number":order.tracking_number,
+            "status": status_label,
+            "message":message,
+            "eta_minutes":eta_minutes,
+
+        }
+
 
 
 def update(db: Session, order_id: int, request: OrderUpdate):
