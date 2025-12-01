@@ -28,3 +28,6 @@ class Resource(ResourceBase):
     resource_id: int
     resource_quantity: float
     pass
+    
+    class ConfigDict:
+        from_attributes = True
