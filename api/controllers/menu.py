@@ -4,7 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ..models import menu as model
 from ..schemas import menu as schema
-
+from typing import List
 
 def create(db: Session, request: schema.MenuItemCreate):
     """
@@ -21,6 +21,22 @@ def create(db: Session, request: schema.MenuItemCreate):
         error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
+def get_menu_by_category(db: Session, category: schema.MenuCategory) -> List[schema.MenuItem]:
+    """
+    Retrieve all menu items for a given category.
+    """
+    try:
+        items = db.query(model.Menu).filter(model.Menu.category == category).all()
+        return items
+    except SQLAlchemyError as e:
+        error = str(e.__dict__.get('orig', e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+    
+def search_by_name(db: Session, name: str):
+    item = db.query(model.Menu).filter(model.Menu.name.ilike(f"%{name}%")).all()
+    if not item:
+        raise HTTPException(f"No menu items found matching '{name}'")
+    return item
 
 def read_all(db: Session):
     """
