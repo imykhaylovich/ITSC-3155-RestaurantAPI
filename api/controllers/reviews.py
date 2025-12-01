@@ -1,98 +1,81 @@
-from decimal import Decimal
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
-from fastapi import HTTPException, status
-from fastapi.responses import Response
-
-from ..models import reviews as reviews_model
+from sqlalchemy import func
+from fastapi import HTTPException
+from ..models.reviews import Review
+from ..models.menu import Menu
+from ..models.customer import Customer
+from ..models.orders import Order
 from ..schemas.reviews import ReviewCreate
 
+# CREATE
+def create_review(db: Session, review_data: ReviewCreate):
+    # Validate customer exists
+    customer = db.query(Customer).filter(Customer.customer_id == review_data.customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
 
-def create(db: Session, request: ReviewCreate):
-    """
-    Create a new review.
+    # Validate menu exists
+    menu = db.query(Menu).filter(Menu.menu_id == review_data.menu_id).first()
+    if not menu:
+        raise HTTPException(status_code=404, detail="Menu item not found")
 
-    A review is uniquely identified by (customer_id, menu_id),
-    so we prevent duplicates for the same customer + menu item.
-    """
+    # Optional: validate order exists
+    if review_data.order_id:
+        order = db.query(Order).filter(Order.order_id == review_data.order_id).first()
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found")
+
+    # Create review
+    review = Review(**review_data.model_dump())
+    db.add(review)
     try:
-        # Check if this customer already left a review for this menu item
-        existing_review = (
-            db.query(reviews_model.Review)
-            .filter(
-                reviews_model.Review.customer_id == request.customer_id,
-                reviews_model.Review.menu_id == request.menu_id,
-            )
-            .first()
-        )
-
-        if existing_review:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Review for this menu item by this customer already exists.",
-            )
-
-        # Create the review
-        review = reviews_model.Review(
-            customer_id=request.customer_id,
-            menu_id=request.menu_id,
-            rating=request.rating,
-            text=request.text,
-        )
-
-        db.add(review)
         db.commit()
-        db.refresh(review)
-        return review
-
-    except HTTPException:
+    except Exception as e:
         db.rollback()
-        raise
-    except SQLAlchemyError as e:
-        db.rollback()
-        error = str(e.__dict__.get("orig", e))
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=error,
-        )
+        raise HTTPException(status_code=400, detail=str(e))
+    db.refresh(review)
+    return review
 
 
-def read_all(db: Session):
-    """
-    Return all reviews.
-    """
-    try:
-        reviews = db.query(reviews_model.Review).all()
-        return reviews
-    except SQLAlchemyError as e:
-        error = str(e.__dict__.get("orig", e))
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=error,
-        )
+# READ ALL
+def get_all_reviews(db: Session):
+    return db.query(Review).all()
 
 
-def read_menu(db: Session, menu_id: int):
-    """
-    Return all reviews for a given menu item.
-    """
-    try:
-        review_list = (
-            db.query(reviews_model.Review)
-            .filter(reviews_model.Review.menu_id == menu_id)
-            .all()
-        )
+# GET BY REVIEW ID
+def get_review_by_id(db: Session, review_id: int):
+    review = db.query(Review).filter(Review.review_id == review_id).first()
+    if not review:
+        raise HTTPException(status_code=404, detail="Review not found")
+    return review
 
-        if not review_list:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No reviews found for this menu item.",
-            )
 
-        return review_list
-    except SQLAlchemyError as e:
-        error = str(e.__dict__.get("orig", e))
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=error,
-        )
+# GET BY MENU
+def get_reviews_by_menu(db: Session, menu_id: int):
+    return db.query(Review).filter(Review.menu_id == menu_id).all()
+
+
+# GET AVG RATING BY MENU
+def get_avg_rating_by_menu(db: Session, menu_id: int):
+    avg_rating = db.query(func.avg(Review.rating)).filter(Review.menu_id == menu_id).scalar()
+    return float(avg_rating) if avg_rating is not None else None
+
+
+# GET BY RATING
+def get_reviews_by_rating(db: Session, rating: float):
+    return db.query(Review).filter(Review.rating == rating).all()
+
+
+# GET BY CUSTOMER
+def get_reviews_by_customer(db: Session, customer_id: int):
+    return db.query(Review).filter(Review.customer_id == customer_id).all()
+
+
+# DELETE
+def delete_review(db: Session, review_id: int):
+    review = db.query(Review).filter(Review.review_id == review_id).first()
+    if not review:
+        raise HTTPException(status_code=404, detail="Review not found")
+    db.delete(review)
+    db.commit()
+    return review
