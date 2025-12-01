@@ -3,11 +3,13 @@ from fastapi import HTTPException, status, Response, Depends
 from sqlalchemy.exc import SQLAlchemyError
 from decimal import Decimal
 from datetime import datetime, timezone
+import uuid
 
 from ..models import orders as model
 from ..models import customer as customer_model
 from ..models import order_details as order_detail_model
 from ..models import menu as menu_model
+from ..models import promotions as promotion_model
 from ..schemas.orders import OrderCreate, OrderUpdate
 
 
@@ -103,7 +105,10 @@ def create(db: Session, request: OrderCreate):
         tax = subtotal * Decimal('0.07')
         total_price = subtotal + tax-discount
 
-        # 3. Create the Order
+        # 3. Generate tracking number
+        tracking_number = str(uuid.uuid4())
+
+        # 4. Create the order
         new_order = model.Order(
             customer_id=customer_id_for_order,
             promotion_code=request.promotion_code,
@@ -111,7 +116,7 @@ def create(db: Session, request: OrderCreate):
             order_type=request.order_type,
             subtotal=subtotal,
             tax=tax,
-            total_price=total_price
+            total_price=total_price,
             tracking_number=tracking_number,
         )
 
@@ -197,6 +202,10 @@ def read_by_tracking_number(db:Session,tracking_number:str):
             "eta_minutes":eta_minutes,
 
         }
+
+    except SQLAlchemyError as e:
+        error = str(e.__dict__.get('orig', e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
 
 

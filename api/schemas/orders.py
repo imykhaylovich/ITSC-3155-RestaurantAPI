@@ -65,7 +65,7 @@ class Order(OrderBase):
     class ConfigDict:
         from_attributes = True
     
-    class OrderTrackingStatus(BaseModel):
+class OrderTrackingStatus(BaseModel):
     tracking_number: str
     status: str
     message: str
