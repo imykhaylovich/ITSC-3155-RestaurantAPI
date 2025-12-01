@@ -19,6 +19,27 @@ def create_menu_item(request: schema.MenuItemCreate, db: Session = Depends(get_d
     """
     return controller.create(db, request)
 
+@router.get("/by-category", response_model=List[schema.MenuItem], status_code=status.HTTP_200_OK)
+def read_menu_by_category(
+    category: schema.MenuCategory,
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieve menu items filtered by a single category.
+    """
+    return controller.get_menu_by_category(db, category)
+
+@router.get("/by-name", response_model=List[schema.MenuItem], status_code=status.HTTP_200_OK)
+def search_by_name(
+    name: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieve menu items filtered by a partial, case-insensitive name match.
+    """
+    return controller.search_by_name(db, name)
+
+
 @router.get("/", response_model=List[schema.MenuItem])
 def read_all_menu_items(db: Session = Depends(get_db)):
     """
