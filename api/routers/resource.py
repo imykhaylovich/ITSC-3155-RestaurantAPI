@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from ..schemas.resources import ResourceCreate, ResourceUpdate, Resource as ResourceSchema
 from ..dependencies.database import get_db
-from ..controllers import resource as controller
+from ..controllers import resources as controller
 from ..models.resources import Resource
 from decimal import Decimal
 
