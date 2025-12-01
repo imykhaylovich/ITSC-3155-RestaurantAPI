@@ -10,6 +10,7 @@ from ..models import customer as customer_model
 from ..models import order_details as order_detail_model
 from ..models import menu as menu_model
 from ..models import promotions as promotion_model
+from ..models import payment as payment_model
 from ..schemas.orders import OrderCreate, OrderUpdate
 
 
@@ -84,7 +85,6 @@ def create(db: Session, request: OrderCreate):
             order_details_list.append(new_detail)
 
         # Calculate final totals
-        # TODO: Implement promo code logic
         discount=Decimal("0.00")
         if request.promotion_code:
             promo=(
@@ -105,14 +105,19 @@ def create(db: Session, request: OrderCreate):
         tax = subtotal * Decimal('0.07')
         total_price = subtotal + tax-discount
 
-        # 3. Generate tracking number
+        # 3. Update order status
+        initial_status = request.status
+        if request.payment_info:
+            initial_status= "completed"
+
+        # 4. Generate tracking number
         tracking_number = str(uuid.uuid4())
 
-        # 4. Create the order
+        # 5. Create the order
         new_order = model.Order(
             customer_id=customer_id_for_order,
             promotion_code=request.promotion_code,
-            status=request.status,
+            status=initial_status,
             order_type=request.order_type,
             subtotal=subtotal,
             tax=tax,
@@ -125,10 +130,20 @@ def create(db: Session, request: OrderCreate):
 
         db.add(new_order)
 
+        db.flush()
+
+        if request.payment_info:
+            new_payment=payment_model.Payment(
+                order_id=new_order.order_id,
+                card_last4=request.payment_info.card_number[-4:],
+                amount=total_price,
+                transaction_status="success"
+            )
+            db.add(new_payment)
+
         # Commit the transaction (customer, inventory, order, and details)
         db.commit()
         db.refresh(new_order)
-
         return new_order
 
     except HTTPException as e:

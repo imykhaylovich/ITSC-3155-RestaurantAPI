@@ -7,12 +7,19 @@ from .payment import Payment
 from .promotions import PromotionBase
 from .customer import Customer, CustomerCreate
 
+# Credit card info
+class PaymentInfo(BaseModel):
+    card_number: constr(min_length=16, max_length=16) = Field(
+        ..., examples=["4111222233334444"])
+    expiration_date: constr(min_length=5, max_length=5) = Field(
+        ..., examples=["12/26"])
+    cvv: constr(min_length=3, max_length=3) = Field(
+        ..., examples=["123"])
+
 
 # Defines the common non-calculated, non-id fields
 class OrderBase(BaseModel):
     customer_id: int
-
-    # Optional fields
     promotion_code: Optional[constr(max_length=30)] = None
     status: Optional[constr(max_length=32)] = None
 
@@ -25,9 +32,9 @@ class OrderCreate(BaseModel):
     customer_details: CustomerCreate
     items: List[OrderDetailCreate]
     order_type: str = Field(examples=["delivery"])
-
     promotion_code: Optional[constr(max_length=30)] = None
-    status: Optional[constr(max_length=32)] = "pending"  # Default to pending
+    status: Optional[constr(max_length=32)] = "pending"
+    payment_info: Optional[PaymentInfo] = Field(default=None, description="Credit card info")
 
     class ConfigDict:
         json_encoders = {Decimal: lambda v: str(v)}
