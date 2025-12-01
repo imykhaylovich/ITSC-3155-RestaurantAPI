@@ -29,3 +29,6 @@ class Recipe(RecipeBase):
     recipe_id: int
     amount: Decimal
     pass
+
+    class ConfigDict:
+        from_attributes = True
