@@ -6,8 +6,10 @@ from api.dependencies.database import Base
 class Recipe(Base):
     __tablename__ = "recipe"
 
-    menu_id = Column(Integer, ForeignKey("menu.menu_id", ondelete="CASCADE"), primary_key=True)
-    resource_id = Column(Integer, ForeignKey("resources.resource_id", ondelete="CASCADE"), primary_key=True)
+    recipe_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+
+    menu_id = Column(Integer, ForeignKey("menu.menu_id", ondelete="CASCADE"), nullable=False)
+    resource_id = Column(Integer, ForeignKey("resources.resource_id", ondelete="CASCADE"), nullable=False)
 
     amount = Column(Numeric(10, 2), nullable=False)
     unit   = Column(String(20), nullable=False)
