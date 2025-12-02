@@ -1,6 +1,9 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import func
+from datetime import datetime
+from ..models import orders as order_model
 from ..models import payment as model
 
 
@@ -20,7 +23,29 @@ def create(db: Session, request):
         db.rollback()
         error = str(e.__dict__.get('orig', e))
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-
+    
+def get_daily_revenue(db: Session, date: datetime) -> float:
+    """
+    Calculate total revenue for a specific day based on successful payments.
+    
+    Args:
+        db: Database session
+        date: Date to calculate revenue (datetime object)
+        
+    Returns:
+        Total revenue as float
+    """
+    total = (
+        db.query(func.coalesce(func.sum(model.Payment.amount), 0))
+        # 🔑 The crucial fix: Add .join() to link Payment and Order tables
+        .join(order_model.Order) 
+        .filter(func.date(model.Payment.created_at) == date.date())
+        .filter(order_model.Order.status == "completed")  # Filter by completed orders
+        .scalar()
+    )
+    # The amount from the Payment table is used for the sum, but we filter
+    # based on the status in the joined Order table.
+    return float(total)
 
 def read_all(db: Session):
     try:
