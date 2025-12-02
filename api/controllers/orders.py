@@ -156,7 +156,23 @@ def create(db: Session, request: OrderCreate):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error
         )
-
+    
+def read_by_date_range(db: Session, start_date: datetime, end_date: datetime):
+    """
+    Reads orders that fall within a specified date range (inclusive).
+    """
+    try:
+        # Use SQLAlchemy's between() function for date range filtering
+        # Note: We use the datetime objects directly. SQLAlchemy handles the SQL conversion.
+        result = (
+            db.query(model.Order)
+            .filter(model.Order.order_date.between(start_date, end_date))
+            .all()
+        )
+        return result
+    except SQLAlchemyError as e:
+        error = str(e.__dict__.get('orig', e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
 
 def read_all(db: Session):
     try:

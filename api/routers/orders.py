@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, HTTPException
+from datetime import datetime
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -14,6 +15,41 @@ router = APIRouter(
 @router.post("/", response_model=schema.Order, status_code=status.HTTP_201_CREATED)
 def create_order(request: schema.OrderCreate, db: Session = Depends(get_db)):
     return controller.create(db=db, request=request)
+
+@router.get("/date-range", response_model=List[schema.OrderSummary], summary="Get orders by date range")
+def read_orders_by_date_range(
+    start: str, # start date as MM-DD-YYYY string
+    end: str,   # end date as MM-DD-YYYY string
+    db: Session = Depends(get_db)
+):
+    """
+    Returns a list of orders created between the start and end dates (inclusive).
+
+    **Date Format:** MM-DD-YYYY
+    """
+    DATE_FORMAT = "%m-%d-%Y"
+    try:
+        # 1. Parse and validate the date strings
+        parsed_start_date = datetime.strptime(start, DATE_FORMAT)
+        # Note: We parse the end date, and set the time to the last moment of the day (23:59:59.999...)
+        # to make the filter inclusive of the end date.
+        parsed_end_date = datetime.strptime(end, DATE_FORMAT).replace(hour=23, minute=59, second=59, microsecond=999999)
+
+        # 2. Basic validation: Start date must be before or equal to the end date
+        if parsed_start_date > parsed_end_date:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Start date cannot be after the end date."
+            )
+
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Dates must be provided in MM-DD-YYYY format."
+        )
+
+    # 3. Call the controller function
+    return controller.read_by_date_range(db, parsed_start_date, parsed_end_date)
 
 @router.get("/", response_model=List[schema.OrderSummary])
 def read_all_orders(db: Session = Depends(get_db)):
