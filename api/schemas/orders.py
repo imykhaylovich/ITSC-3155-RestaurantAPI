@@ -4,7 +4,7 @@ from typing import Optional, List
 from pydantic import BaseModel, constr, condecimal, Field
 from .order_details import OrderDetail, OrderDetailCreate
 from .payment import Payment
-from .promotions import PromotionBase
+from .promotion import PromotionBase
 from .customer import Customer, CustomerCreate
 
 # Credit card info
