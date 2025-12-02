@@ -3,6 +3,7 @@ from ..schemas.resources import ResourceCreate, ResourceUpdate
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import NoResultFound
 from fastapi import HTTPException
+from sqlalchemy import update as sql_update
 
 
 def add(db: Session, resource: ResourceCreate):
@@ -23,6 +24,25 @@ def get_all(db: Session):
 # READ BY ID
 def get_by_id(db: Session, resource_id: int):
     return db.query(Resource).filter(Resource.resource_id == resource_id).first()
+
+def get_low_stock_resources(db: Session, threshold: float = 3.0):
+    """
+    Retrieves a list of resources whose quantity is at or below the specified threshold.
+    """
+    try:
+        # Query for Resources where resource_quantity is less than or equal to the threshold
+        low_stock_items = (
+            db.query(Resource)
+            .filter(Resource.resource_quantity <= threshold)
+            .all()
+        )
+        return low_stock_items
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"An error occurred while checking inventory: {str(e)}"
+        )
 
 # READ BY NAME
 def get_by_name(db: Session, name: str):
@@ -57,3 +77,43 @@ def delete(db: Session, resource_id: int):
     db.delete(db_resource)
     db.commit()
     return db_resource
+
+def populate_all_resources(db: Session, quantity: float):
+    """
+    Populates all existing resources with a specified quantity for testing.
+    
+    Args:
+        db: The database session.
+        quantity: The quantity to set for all resources.
+        
+    Returns:
+        The total number of resources updated.
+    """
+    if quantity < 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Quantity cannot be negative."
+        )
+
+    try:
+        # Use a bulk update statement for better performance
+        # We use synchronize_session='fetch' to ensure the database executes the update
+        # and returns the number of rows affected.
+        statement = (
+            sql_update(Resource)
+            .values(resource_quantity=quantity)
+        )
+        
+        result = db.execute(statement)
+        rows_updated = result.rowcount
+        db.commit()
+        
+        return rows_updated
+    
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"An error occurred during bulk update: {str(e)}"
+        )
+    

@@ -11,8 +11,49 @@ from ..models import order_details as order_detail_model
 from ..models import menu as menu_model
 from ..models import promotions as promotion_model
 from ..models import payment as payment_model
+from ..models import recipes as recipe_model
 from ..schemas.orders import OrderCreate, OrderUpdate
 
+def check_inventory(db: Session, menu_item_id: int, quantity: int):
+    """
+    Checks if there are enough resources for a given menu item quantity.
+    Returns True if stock is sufficient, raises HTTPException otherwise.
+    """
+    # 1. Check if the menu item has any recipe defined (Menu Validity Check)
+    recipes = db.query(recipe_model.Recipe).filter(
+        recipe_model.Recipe.menu_id == menu_item_id
+    ).all()
+
+    if not recipes:
+        menu_item = db.query(menu_model.Menu).filter(menu_model.Menu.menu_id == menu_item_id).first()
+        item_name = menu_item.name if menu_item else f"ID {menu_item_id}"
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Menu item '{item_name}' cannot be ordered: Missing recipe details."
+        )
+
+    # 2. Check resources for each recipe ingredient
+    insufficient_resources = []
+    
+    for recipe_item in recipes:
+        needed_quantity = recipe_item.amount * quantity
+        resource = recipe_item.resource # Access Resource object via relationship
+
+        if resource.resource_quantity < needed_quantity:
+            insufficient_resources.append(
+                f"{resource.name} (Need: {needed_quantity} {recipe_item.unit}, Stock: {resource.resource_quantity} {resource.default_unit})"
+            )
+
+    if insufficient_resources:
+        menu_item = db.query(menu_model.Menu).filter(menu_model.Menu.menu_id == menu_item_id).first()
+        item_name = menu_item.name if menu_item else f"ID {menu_item_id}"
+        
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Menu item '{item_name}' cannot be ordered due to insufficient stock for: {'; '.join(insufficient_resources)}"
+        )
+    
+    return True # Inventory is sufficient
 
 def create(db: Session, request: OrderCreate):
     """
@@ -50,7 +91,11 @@ def create(db: Session, request: OrderCreate):
         order_details_list = []
 
         for item in request.items:
-            # Get the menu item from DB to find its price and recipe
+            #check is recipe exists for the menu item
+            menu_item = db.query(menu_model.Menu).filter(
+                menu_model.Menu.menu_id == item.menu_item_id
+            ).first()
+            #Get the menu item from DB to find its price and recipe
             menu_item = db.query(menu_model.Menu).filter(
                 menu_model.Menu.menu_id == item.menu_item_id
             ).first()
@@ -60,6 +105,10 @@ def create(db: Session, request: OrderCreate):
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Menu item with id {item.menu_item_id} not found."
                 )
+            
+            check_inventory(db, menu_item.menu_id, item.quantity)
+            for recipe_item in menu_item.recipes:
+                needed_quantity = recipe_item.amount * item.quantity
 
             # Deduct inventory
             for recipe_item in menu_item.recipes:
@@ -67,7 +116,7 @@ def create(db: Session, request: OrderCreate):
 
                 # Deduct inventory
                 if recipe_item.resource:
-                    recipe_item.resource.stock_quantity -= needed_quantity
+                    recipe_item.resource.resource_quantity -= needed_quantity
                     db.add(recipe_item.resource)
 
             # Calculate line total and add to subtotal
