@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, HTTPException
+from datetime import datetime
 from sqlalchemy.orm import Session
 from typing import List
 from ..controllers import payment as controller
@@ -13,6 +14,22 @@ router = APIRouter(
 @router.post("/", response_model=schema.Payment, status_code=status.HTTP_201_CREATED)
 def create_payment(request: schema.PaymentCreate, db: Session = Depends(get_db)):
     return controller.create(db=db, request=request)
+
+@router.get("/revenue/{date}", summary="Get total revenue for a given day")
+def daily_revenue(date: str, db: Session = Depends(get_db)):
+    """
+    Returns total revenue from food sales for the given date (MM-DD-YYYY).
+    """
+    try:
+        parsed_date = datetime.strptime(date, "%m-%d-%Y")
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Date must be in MM-DD-YYYY format"
+        )
+
+    total = controller.get_daily_revenue(db, parsed_date)
+    return {"date": parsed_date.strftime("%m-%d-%Y"), "total_revenue": total}
 
 @router.get("/", response_model=List[schema.Payment])
 def read_all_payments(db: Session = Depends(get_db)):
